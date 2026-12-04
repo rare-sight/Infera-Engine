@@ -1,11 +1,9 @@
-from math import ceil
-
-from core.models import GROQ_TPM_BUDGET, get_groq_llm, invoke_model
+from core.models import get_openrouter_llm, invoke_model
 from core.tools.search import web_search
 
 
 def run_research_agent(topic: str, questions: list[str]) -> str:
-    llm = get_groq_llm()
+    llm = get_openrouter_llm()
     collected_info = []
     search_failures = []
 
@@ -52,23 +50,9 @@ Search Findings:
 {coverage_note}
 """
 
-    available_output_tokens = GROQ_TPM_BUDGET - ceil(len(synthesis_prompt.encode("utf-8")) / 3) - 64
-    if available_output_tokens < 900:
-        raise ValueError(
-            "Research findings exceed the safe Groq token budget for a complete "
-            "synthesis. Reduce the topic scope or the amount of search context."
-        )
-
-    output_tokens = min(3000, available_output_tokens)
-    response = invoke_model(llm, synthesis_prompt, max_output_tokens=output_tokens)
+    response = invoke_model(llm, synthesis_prompt, max_output_tokens=3000)
     if response.response_metadata.get("finish_reason") == "length":
-        retry_output_tokens = min(4000, available_output_tokens)
-        if retry_output_tokens <= output_tokens:
-            raise RuntimeError(
-                "Research synthesis was truncated at the safe Groq output limit. "
-                "Narrow the topic or reduce the search context and try again."
-            )
-        response = invoke_model(llm, synthesis_prompt, max_output_tokens=retry_output_tokens)
+        response = invoke_model(llm, synthesis_prompt, max_output_tokens=4000)
         if response.response_metadata.get("finish_reason") == "length":
             raise RuntimeError(
                 "Research synthesis remained truncated after retry. Narrow the topic and try again."

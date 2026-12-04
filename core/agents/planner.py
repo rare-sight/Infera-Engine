@@ -1,4 +1,4 @@
-from core.models import get_groq_llm, invoke_model
+from core.models import get_openrouter_llm, invoke_model
 
 
 def plan_research(topic: str) -> list[str]:
@@ -9,12 +9,24 @@ Return only the questions, one per line.
 
 Topic: {topic}
 """
-    response = invoke_model(get_groq_llm(), prompt, max_output_tokens=220)
-    questions = [
-        line.strip().removeprefix("-").removeprefix("•").strip()
-        for line in response.content.splitlines()
-    ]
-    questions = [question for question in questions if question]
-    if not questions:
-        raise ValueError("Research planner returned no questions.")
-    return questions[:3]
+    llm = get_openrouter_llm()
+    for output_limit in (700, 1400):
+        response = invoke_model(llm, prompt, max_output_tokens=output_limit)
+        content = response.content
+        if isinstance(content, list):
+            content = "".join(
+                block.get("text", "") if isinstance(block, dict) else str(block)
+                for block in content
+            )
+        questions = [
+            line.strip().removeprefix("-").removeprefix("•").strip()
+            for line in str(content).splitlines()
+        ]
+        questions = [question for question in questions if question]
+        if questions:
+            return questions[:3]
+
+    finish_reason = response.response_metadata.get("finish_reason", "unknown")
+    raise ValueError(
+        f"Research planner returned no questions after retry (finish reason: {finish_reason})."
+    )
