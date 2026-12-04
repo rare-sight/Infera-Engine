@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 
 from core.graph import build_infera_graph
 from core.memory import save_run
-from core.models import DEFAULT_GROQ_MODEL, configure_models
+from core.models import DEFAULT_OPENROUTER_MODEL, configure_models
 from ui.components import render_agent_log, render_header, render_section, render_step_status
 from ui.styles import load_css
 
@@ -39,22 +39,22 @@ with st.sidebar:
     st.markdown("**Model settings**")
     model_options = {
         "GPT-OSS 120B (recommended)": "openai/gpt-oss-120b",
-        "Llama 3.3 70B (requires Groq account access)": "llama-3.3-70b-versatile",
+        "Llama 3.3 70B": "meta-llama/llama-3.3-70b-instruct",
     }
-    configured_model = os.getenv("GROQ_MODEL", DEFAULT_GROQ_MODEL)
+    configured_model = os.getenv("OPENROUTER_MODEL", DEFAULT_OPENROUTER_MODEL)
     default_label = next(
         (label for label, model_id in model_options.items() if model_id == configured_model),
         "GPT-OSS 120B (recommended)",
     )
     selected_label = st.selectbox(
-        "Groq reasoning model",
+        "OpenRouter model",
         options=list(model_options),
         index=list(model_options).index(default_label),
-        help="Llama 3.3 remains available only to Groq accounts with access to it.",
+        help="Choose a model available on OpenRouter.",
     )
     use_local_low_power = st.toggle(
         "Use local LLM for low-power tasks",
-        help="Routes only analysis and uncertainty extraction to Ollama; all other stages stay on Groq.",
+        help="Routes only analysis and uncertainty extraction to Ollama; all other stages stay on OpenRouter.",
     )
     local_model = "qwen3:8b"
     if use_local_low_power:
@@ -77,11 +77,11 @@ run_btn = st.button("Run Analysis", type="primary")
 if run_btn:
     if not topic.strip():
         st.warning("Enter a topic first.")
-    elif not os.getenv("GROQ_API_KEY"):
-        st.error("GROQ_API_KEY missing")
+    elif not os.getenv("OPENROUTER_API_KEY"):
+        st.error("OPENROUTER_API_KEY missing")
     else:
         configure_models(
-            groq_model=model_options[selected_label],
+            openrouter_model=model_options[selected_label],
             use_local_low_power=use_local_low_power,
             local_model=local_model,
         )
@@ -109,11 +109,6 @@ if run_btn:
         }
 
         try:
-            st.info(
-                "Groq requests share a rolling 8,000-token-per-minute budget. "
-                "Calls proceed immediately when budget is available and wait only "
-                "when recent input and output tokens use the budget."
-            )
             # 1. Entity (provisional)
             with status_box.container():
                 render_step_status("entity")

@@ -15,7 +15,7 @@ def _response(content: str, finish_reason: str = "stop") -> SimpleNamespace:
 def test_research_synthesis_uses_larger_output_and_covers_all_questions(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(researcher, "get_groq_llm", lambda: object())
+    monkeypatch.setattr(researcher, "get_openrouter_llm", lambda: object())
     monkeypatch.setattr(
         researcher,
         "web_search",
@@ -41,7 +41,7 @@ def test_research_synthesis_uses_larger_output_and_covers_all_questions(
 def test_research_synthesis_retries_if_output_was_truncated(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(researcher, "get_groq_llm", lambda: object())
+    monkeypatch.setattr(researcher, "get_openrouter_llm", lambda: object())
     monkeypatch.setattr(
         researcher,
         "web_search",
@@ -65,7 +65,7 @@ def test_research_synthesis_retries_if_output_was_truncated(
 def test_research_fails_explicitly_when_all_searches_fail(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(researcher, "get_groq_llm", lambda: object())
+    monkeypatch.setattr(researcher, "get_openrouter_llm", lambda: object())
 
     def fail_search(query: str) -> str:
         raise TimeoutError("search timed out")

@@ -7,7 +7,7 @@ forecast scenarios.
 ## Requirements
 
 - Python 3.11 or later
-- A Groq API key for analysis
+- An OpenRouter API key for analysis
 - Optional: Ollama running locally if you want to route analysis and uncertainty
   extraction to a local model
 - Optional: Docker and Docker Compose for a containerized run
@@ -35,11 +35,14 @@ python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
 ```
 
-Create a `.env` file in the project root and add your Groq API key:
+Copy the example configuration, then add your OpenRouter API key:
 
-```dotenv
-GROQ_API_KEY=your_groq_api_key
+```bash
+cp .env.example .env
 ```
+
+Set `OPENROUTER_API_KEY` in `.env`; `OPENROUTER_MODEL` defaults to
+`openai/gpt-oss-120b`.
 
 Do not commit `.env` or share its contents. Start the application with:
 
@@ -49,24 +52,21 @@ python -m streamlit run app.py
 
 Streamlit prints the local URL when the server starts.
 
-## Models and rate limiting
+## Models and local routing
 
-The app uses Groq by default, with `openai/gpt-oss-120b` selected initially.
-`llama-3.3-70b-versatile` is also available to Groq accounts that have access
-to it. Set `GROQ_MODEL` in `.env` to select the initial sidebar model.
+The app uses OpenRouter by default, with `openai/gpt-oss-120b` selected initially.
+The sidebar also offers `meta-llama/llama-3.3-70b-instruct`. Set
+`OPENROUTER_MODEL` in `.env` to select the initial sidebar model.
 
 The sidebar can optionally route the analysis and uncertainty stages through
 Ollama. Scenario generation, entity resolution, research planning and synthesis,
-and scenario critique continue to use Groq. Set `OLLAMA_BASE_URL` or
+and scenario critique continue to use OpenRouter. Set `OLLAMA_BASE_URL` or
 `OLLAMA_MODEL` in `.env` to configure the local Ollama endpoint and initial
 model; the defaults are `http://localhost:11434` and `qwen3:8b`.
 
-Groq requests share a process-local rolling budget of up to 8,000 estimated
-tokens per 60 seconds, including prompt and output tokens. Calls proceed without
-a fixed delay when budget is available and wait when recent usage requires it.
-The limiter reserves the requested output allowance and reconciles it with
-provider-reported usage when available. It cannot account for requests made by
-other applications or users sharing the same Groq quota.
+OpenRouter model availability, rate limits, and pricing depend on the selected
+model and provider. Check the model details in OpenRouter if a request is
+rejected or rate-limited.
 
 ## Workflow
 
@@ -91,9 +91,9 @@ or private research.
 ## Architecture
 
 The Streamlit app builds the LangGraph workflow and presents each stage as it
-completes. Research planning and synthesis use Groq, with web evidence gathered
+completes. Research planning and synthesis use OpenRouter, with web evidence gathered
 through DDGS. Analysis and uncertainty extraction can optionally use Ollama;
-the other model stages use Groq. Scenario generation and its red-team critique
+the other model stages use OpenRouter. Scenario generation and its red-team critique
 are performed within the final workflow node.
 
 ```mermaid
@@ -116,14 +116,14 @@ flowchart TD
 
     Graph --> Entity
     Research --> Search["DDGS web search"]
-    Research --> Groq["Groq API"]
-    Entity --> Groq
-    Reconcile --> Groq
-    Analyze -. default .-> Groq
-    Uncertainties -. default .-> Groq
+    Research --> OpenRouter["OpenRouter API"]
+    Entity --> OpenRouter
+    Reconcile --> OpenRouter
+    Analyze -. default .-> OpenRouter
+    Uncertainties -. default .-> OpenRouter
     Analyze -. optional local routing .-> Ollama["Ollama"]
     Uncertainties -. optional local routing .-> Ollama
-    Critic --> Groq
+    Critic --> OpenRouter
 
     Critic --> UI
     UI --> Memory["Local JSON runs (memory/)"]
@@ -166,7 +166,7 @@ core/
   nodes/        LangGraph workflow stages
   tools/        Web search
   graph.py      Workflow construction
-  models.py     Groq/Ollama configuration and Groq token-budget handling
+  models.py     OpenRouter/Ollama configuration and model invocation
   state.py      Workflow state and structured output schemas
 ui/             Streamlit presentation components and styles
 utils/          Application utilities

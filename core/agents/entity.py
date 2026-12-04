@@ -1,10 +1,10 @@
-from core.models import get_groq_llm, invoke_structured_model
+from core.models import get_openrouter_llm, invoke_structured_model
 from core.state import EntityCard
 
 
 def resolve_entity_provisional(topic: str) -> EntityCard:
     """Phase 1: resolve from topic string only. Mark as provisional."""
-    llm = get_groq_llm()
+    llm = get_openrouter_llm()
     prompt = f"""You are an entity resolution specialist.
 
 Topic: {topic}
@@ -31,7 +31,7 @@ Return only a valid JSON object matching the EntityCard fields. Do not use Markd
 
 def reconcile_entity(provisional: dict, research_brief: str) -> EntityCard:
     """Phase 2: correct provisional card against grounded research."""
-    llm = get_groq_llm()
+    llm = get_openrouter_llm()
     prompt = f"""You are reconciling a PROVISIONAL entity card against a REAL research brief.
 
 PROVISIONAL CARD:

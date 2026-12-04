@@ -1,4 +1,4 @@
-from core.models import get_groq_llm, invoke_model
+from core.models import get_openrouter_llm, invoke_model
 
 
 def critique_scenarios(topic: str, scenarios_text: str, research: str) -> str:
@@ -6,7 +6,7 @@ def critique_scenarios(topic: str, scenarios_text: str, research: str) -> str:
     Red Team critic — qualitative only.
     Must NOT assign High/Medium/Low or numeric scores.
     """
-    llm = get_groq_llm()
+    llm = get_openrouter_llm()
 
     prompt = f"""You are a Red Team critic reviewing forecasting scenarios.
 

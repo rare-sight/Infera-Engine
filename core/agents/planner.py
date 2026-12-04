@@ -1,4 +1,4 @@
-from core.models import get_groq_llm, invoke_model
+from core.models import get_openrouter_llm, invoke_model
 
 
 def plan_research(topic: str) -> list[str]:
@@ -9,7 +9,7 @@ Return only the questions, one per line.
 
 Topic: {topic}
 """
-    response = invoke_model(get_groq_llm(), prompt, max_output_tokens=220)
+    response = invoke_model(get_openrouter_llm(), prompt, max_output_tokens=220)
     questions = [
         line.strip().removeprefix("-").removeprefix("•").strip()
         for line in response.content.splitlines()

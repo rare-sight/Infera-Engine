@@ -2,7 +2,7 @@ import difflib
 
 from core.agents.critic import critique_scenarios
 from core.agents.entity import entity_card_to_context
-from core.models import get_groq_llm, invoke_structured_model
+from core.models import get_openrouter_llm, invoke_structured_model
 from core.state import InferaState, ScenarioSet
 
 
@@ -15,7 +15,7 @@ def is_near_duplicate(forecast: str, research: str, threshold: float = 0.75) -> 
 
 
 def generate_scenarios(state: InferaState) -> dict:
-    llm = get_groq_llm()
+    llm = get_openrouter_llm()
     topic = state["topic"]
     research = state.get("research") or ""
     entity_card = state.get("entity_card") or {}
