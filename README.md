@@ -151,9 +151,9 @@ python -m pytest
 python -m pip check
 ```
 
-GitHub Actions runs linting, formatting, tests, and dependency validation for
-pull requests and pushes to `main` or `master` across Python 3.11, 3.12, and
-3.13. CodeQL scans Python on pushes, pull requests, and a weekly schedule.
+GitHub Actions runs linting, formatting, syntax compilation, tests, and
+dependency validation for pull requests and pushes to any branch across Python
+3.11, 3.12, 3.13, and 3.14. CodeQL scans Python on pushes, pull requests, and a weekly schedule.
 Dependabot checks Python and GitHub Actions dependencies weekly. Pushing a
 version tag such as `v0.1.0` publishes a container image to GitHub Container
 Registry.
