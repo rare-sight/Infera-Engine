@@ -29,14 +29,18 @@ def configure_models(
 
 def get_openrouter_llm() -> ChatOpenAI:
     """Return the OpenRouter model selected for the current run."""
-    return ChatOpenAI(
-        model=_openrouter_model.get(),
-        temperature=0.2,
-        api_key=os.getenv("OPENROUTER_API_KEY"),
-        base_url="https://openrouter.ai/api/v1",
-        timeout=120,
-        max_retries=2,
-    )
+    model = _openrouter_model.get()
+    options = {
+        "model": model,
+        "temperature": 0.2,
+        "api_key": os.getenv("OPENROUTER_API_KEY"),
+        "base_url": "https://openrouter.ai/api/v1",
+        "timeout": 120,
+        "max_retries": 2,
+    }
+    if model.startswith("openai/gpt-oss-"):
+        options["reasoning_effort"] = "low"
+    return ChatOpenAI(**options)
 
 
 def invoke_model(

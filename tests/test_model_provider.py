@@ -28,6 +28,7 @@ def test_openrouter_client_uses_configured_model_and_api_key(monkeypatch) -> Non
     assert captured["model"] == "openai/gpt-oss-120b"
     assert captured["api_key"] == "test-key"
     assert captured["base_url"] == "https://openrouter.ai/api/v1"
+    assert captured["reasoning_effort"] == "low"
 
 
 def test_remote_model_invocation_sets_output_token_limit() -> None:
