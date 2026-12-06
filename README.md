@@ -1,8 +1,9 @@
 # Infera Engine
 
-Infera Engine is a Streamlit application for researching developing topics and
-turning evidence into grounded analysis, key uncertainties, and explainable
-forecast scenarios.
+Infera Engine researches developing topics and turns evidence into grounded
+analysis, key uncertainties, and explainable forecast scenarios. It includes a
+Streamlit interface and a React web interface backed by a FastAPI API in the
+frontend-enabled version of the project.
 
 ## Requirements
 
@@ -52,6 +53,42 @@ python -m streamlit run app.py
 
 Streamlit prints the local URL when the server starts.
 
+## React frontend
+
+The React interface provides a workspace for starting an analysis, following
+live workflow-stage updates, and reviewing saved reports. It calls the FastAPI
+backend at `http://127.0.0.1:8000`; the backend streams progress from the
+analysis workflow and exposes health and saved-analysis endpoints.
+
+In a checkout that includes the React source (`frontend/package.json`) and API
+server (`api.py`), start the backend and frontend in separate terminals:
+
+```bash
+# Terminal 1: from the project root, with the Python environment activated
+python -m uvicorn api:app --reload --host 127.0.0.1 --port 8000
+
+# Terminal 2
+cd frontend
+npm install
+npm run dev
+```
+
+Open the Vite URL printed in the frontend terminal (normally
+`http://localhost:5173`). Configure the backend with the same `.env` and
+OpenRouter key used by the Streamlit app.
+
+This checkout contains the prebuilt static frontend in `frontend/dist`, but
+does not include `api.py`, `frontend/package.json`, or the React source. You can
+serve the built files for a UI preview with:
+
+```bash
+python -m http.server 5173 --directory frontend/dist
+```
+
+The preview still requires a compatible API server on port 8000 to run
+analyses, load saved reports, and check backend health. The Streamlit setup
+above is the complete runnable application available in this checkout.
+
 ## Models and local routing
 
 The app uses OpenRouter by default, with `openai/gpt-oss-120b` selected initially.
@@ -90,16 +127,21 @@ or private research.
 
 ## Architecture
 
-The Streamlit app builds the LangGraph workflow and presents each stage as it
-completes. Research planning and synthesis use OpenRouter, with web evidence gathered
-through DDGS. Analysis and uncertainty extraction can optionally use Ollama;
-the other model stages use OpenRouter. Scenario generation and its red-team critique
-are performed within the final workflow node.
+The React interface communicates with the FastAPI layer, which runs the
+LangGraph workflow and streams stage updates to the browser. The Streamlit app
+is an alternative interface to the workflow. Research planning and synthesis
+use OpenRouter, with web evidence gathered through DDGS. Analysis and
+uncertainty extraction can optionally use Ollama; the other model stages use
+OpenRouter. Scenario generation and its red-team critique are performed within
+the final workflow node.
 
 ```mermaid
 flowchart TD
-    User --> UI["Streamlit app (app.py)"]
-    UI --> Graph["LangGraph workflow"]
+    User --> React["React web interface"]
+    React --> API["FastAPI API"]
+    API --> Graph["LangGraph workflow"]
+    User --> Streamlit["Streamlit app (app.py)"]
+    Streamlit --> Graph
 
     subgraph Pipeline["Sequential workflow"]
         Entity["Provisional entity resolution"]
@@ -115,6 +157,7 @@ flowchart TD
     end
 
     Graph --> Entity
+    API -. live stage updates and reports .-> React
     Research --> Search["DDGS web search"]
     Research --> OpenRouter["OpenRouter API"]
     Entity --> OpenRouter
@@ -125,8 +168,9 @@ flowchart TD
     Uncertainties -. optional local routing .-> Ollama
     Critic --> OpenRouter
 
-    Critic --> UI
-    UI --> Memory["Local JSON runs (memory/)"]
+    Critic --> API
+    Critic --> Streamlit
+    API --> Memory["Local JSON runs (memory/)"]
 ```
 
 ## Docker
@@ -169,6 +213,8 @@ core/
   models.py     OpenRouter/Ollama configuration and model invocation
   state.py      Workflow state and structured output schemas
 ui/             Streamlit presentation components and styles
+frontend/dist/  Built React frontend assets (source is in the frontend-enabled version)
+api.py           FastAPI API entry point (in the frontend-enabled version)
 utils/          Application utilities
 tests/          Automated tests
 app.py          Streamlit application entry point
