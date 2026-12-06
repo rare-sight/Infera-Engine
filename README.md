@@ -1,96 +1,148 @@
 # Infera Engine
 
-Infera researches developing topics, summarizes evidence, identifies uncertainty,
-and compares plausible future scenarios.
+Infera Engine is a Streamlit application for researching developing topics and
+turning evidence into grounded analysis, key uncertainties, and explainable
+forecast scenarios.
 
-> **Branch status:** `Tanishq_Varpe` currently contains the Streamlit interface.
-> The React/Vite frontend and FastAPI backend described below are on `main` and
-> have not been ported to this branch yet.
+## Requirements
 
-## React frontend
+- Python 3.11 or later
+- An OpenRouter API key for analysis
+- Optional: Ollama running locally if you want to route analysis and uncertainty
+  extraction to a local model
+- Optional: Docker and Docker Compose for a containerized run
 
-The React workspace provides:
+## Quick start
 
-- Topic search and a saved-brief library
-- Live progress showing the active agent, its task, and completed/upcoming stages
-- An analysis report organized into executive summary, entity profile, research,
-  uncertainties, scenarios, and a visible red-team review
-- OpenRouter-backed analysis through a FastAPI API
+Create and activate a virtual environment, then install the project and its
+development tools.
 
-The analysis pipeline runs entity resolution, research planning and synthesis,
-entity reconciliation, evidence analysis, uncertainty identification, and
-scenario generation with a red-team review. Progress is streamed from the
-backend, so the interface reports actual workflow stages.
+Windows PowerShell:
 
-### Run the React version
-
-These instructions apply on the `main` branch, where the React and API source
-files are present. Requirements: Python 3.11+, Node.js 20.19+ (or 22.12+), and
-an OpenRouter API key.
-
-```bash
-git switch main
-python -m pip install -r requirements.txt
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -e ".[dev]"
 ```
 
-Create `.env` in the project root and set:
-
-```text
-OPENROUTER_API_KEY=your_key_here
-```
-
-Start the backend in one terminal:
-
-```bash
-uvicorn api:app --reload
-```
-
-Start the frontend in another terminal:
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-Open the URL printed by Vite (normally `http://127.0.0.1:5173`). The API runs
-on `http://127.0.0.1:8000`. Set `OPENROUTER_MODEL` in `.env` to select a
-different model; the default is `openai/gpt-oss-120b`.
-
-## Run the current `Tanishq_Varpe` branch
-
-This branch's UI is Streamlit. Create and activate a virtual environment, then
-install the project and development dependencies:
+macOS or Linux:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
+python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
 ```
 
-Copy `.env.example` to `.env`, then add your OpenRouter API key. Start the app:
+Copy the example configuration, then add your OpenRouter API key:
+
+```bash
+cp .env.example .env
+```
+
+Set `OPENROUTER_API_KEY` in `.env`; `OPENROUTER_MODEL` defaults to
+`openai/gpt-oss-120b`.
+
+Do not commit `.env` or share its contents. Start the application with:
 
 ```bash
 python -m streamlit run app.py
 ```
 
-Streamlit prints the local URL when it starts (normally
-`http://localhost:8501`).
+Streamlit prints the local URL when the server starts.
 
-## Models and data
+## Models and local routing
 
-The React version routes every analysis stage through OpenRouter. The current
-Streamlit version also supports optional local routing for the analysis and
-uncertainty stages through Ollama. On that branch, configure `OLLAMA_BASE_URL`
-or `OLLAMA_MODEL` in `.env` if needed; defaults are
-`http://localhost:11434` and `qwen3:8b`.
+The app uses OpenRouter by default, with `openai/gpt-oss-120b` selected initially.
+The sidebar also offers `meta-llama/llama-3.3-70b-instruct`. Set
+`OPENROUTER_MODEL` in `.env` to select the initial sidebar model.
 
-Completed runs are saved as JSON under `memory/`. These are local application
-data; review them before sharing or committing.
+The sidebar can optionally route the analysis and uncertainty stages through
+Ollama. Scenario generation, entity resolution, research planning and synthesis,
+and scenario critique continue to use OpenRouter. Set `OLLAMA_BASE_URL` or
+`OLLAMA_MODEL` in `.env` to configure the local Ollama endpoint and initial
+model; the defaults are `http://localhost:11434` and `qwen3:8b`.
 
-## Development
+OpenRouter model availability, rate limits, and pricing depend on the selected
+model and provider. Check the model details in OpenRouter if a request is
+rejected or rate-limited.
 
-For the Streamlit branch, run the project checks with:
+## Workflow
+
+The LangGraph workflow runs these stages in order:
+
+1. Resolve a provisional entity card for the topic.
+2. Plan research questions, search the web, and synthesize the findings.
+3. Reconcile the entity card against the research.
+4. Analyze the research and identify key uncertainties.
+5. Generate three structured scenarios and a qualitative red-team critique.
+
+The research stage uses web search results and asks the model to cite sources.
+Check the source links and dates, especially for current figures and forecasts.
+Scenario records include a time horizon, forecast, evidence for and against,
+and 3–6 evidence factors. The app does not assign an overall scenario
+confidence or probability rating.
+
+After a run, the app attempts to save the research and analysis as JSON files
+under `memory/`. These files are local application data; do not commit sensitive
+or private research.
+
+## Architecture
+
+The Streamlit app builds the LangGraph workflow and presents each stage as it
+completes. Research planning and synthesis use OpenRouter, with web evidence gathered
+through DDGS. Analysis and uncertainty extraction can optionally use Ollama;
+the other model stages use OpenRouter. Scenario generation and its red-team critique
+are performed within the final workflow node.
+
+```mermaid
+flowchart TD
+    User --> UI["Streamlit app (app.py)"]
+    UI --> Graph["LangGraph workflow"]
+
+    subgraph Pipeline["Sequential workflow"]
+        Entity["Provisional entity resolution"]
+        Research["Research questions and synthesis"]
+        Reconcile["Entity reconciliation"]
+        Analyze["Grounded analysis"]
+        Uncertainties["Key uncertainties"]
+        Scenarios["Scenario generation"]
+        Critic["Red-team critique"]
+
+        Entity --> Research --> Reconcile --> Analyze
+        Analyze --> Uncertainties --> Scenarios --> Critic
+    end
+
+    Graph --> Entity
+    Research --> Search["DDGS web search"]
+    Research --> OpenRouter["OpenRouter API"]
+    Entity --> OpenRouter
+    Reconcile --> OpenRouter
+    Analyze -. default .-> OpenRouter
+    Uncertainties -. default .-> OpenRouter
+    Analyze -. optional local routing .-> Ollama["Ollama"]
+    Uncertainties -. optional local routing .-> Ollama
+    Critic --> OpenRouter
+
+    Critic --> UI
+    UI --> Memory["Local JSON runs (memory/)"]
+```
+
+## Docker
+
+Create the `.env` file as described above, then run:
+
+```bash
+docker compose up --build
+```
+
+Open `http://localhost:8501`. The compose configuration passes `.env` values
+into the container.
+
+## Development and CI
+
+Run the same checks locally with:
 
 ```bash
 python -m ruff check .
@@ -100,7 +152,35 @@ python -m pip check
 ```
 
 GitHub Actions runs linting, formatting, syntax compilation, tests, and
-dependency validation across supported Python versions.
+dependency validation for pull requests and pushes to any branch across Python
+3.11, 3.12, 3.13, and 3.14. CodeQL scans Python on pushes, pull requests, and a weekly schedule.
+Dependabot checks Python and GitHub Actions dependencies weekly. Pushing a
+version tag such as `v0.1.0` publishes a container image to GitHub Container
+Registry.
+
+## Project layout
+
+```text
+core/
+  agents/       Research planner, researcher, entity resolver, critic
+  nodes/        LangGraph workflow stages
+  tools/        Web search
+  graph.py      Workflow construction
+  models.py     OpenRouter/Ollama configuration and model invocation
+  state.py      Workflow state and structured output schemas
+ui/             Streamlit presentation components and styles
+utils/          Application utilities
+tests/          Automated tests
+app.py          Streamlit application entry point
+pyproject.toml  Dependencies and tool configuration
+```
+
+## Disclaimer
+
+Infera Engine supports research and decision-making; it does not guarantee that
+web sources are complete or that forecasts will occur. Treat generated
+scenarios as analysis, verify important claims against their sources, and do
+not use them as a substitute for professional advice.
 
 ## License
 
